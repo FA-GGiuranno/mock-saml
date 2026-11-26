@@ -1,8 +1,7 @@
-ARG NODEJS_IMAGE=node:20.17-alpine3.19
+ARG NODEJS_IMAGE=node:26.13.0-alpine3.24
 FROM --platform=$BUILDPLATFORM $NODEJS_IMAGE AS base
 
 FROM base AS deps
-RUN apk add --no-cache libc6-compat
 WORKDIR /app
 
 # Install dependencies based on the preferred package manager
@@ -41,6 +40,6 @@ USER nextjs
 
 EXPOSE 4000
 
-ENV PORT=4000 
+ENV PORT=4000
 
 CMD ["node", "server.js"]
