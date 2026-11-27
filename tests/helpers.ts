@@ -5,7 +5,7 @@ import saml from '@boxyhq/saml20';
 import { createMocks, type RequestOptions } from 'node-mocks-http';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
-const fixture = (name: string) => readFileSync(join(__dirname, 'fixtures', name), 'utf8');
+export const fixture = (name: string) => readFileSync(join(__dirname, 'fixtures', name), 'utf8');
 
 export const idpCert = fixture('idp-cert.pem');
 export const spKey = fixture('sp-key.pem');

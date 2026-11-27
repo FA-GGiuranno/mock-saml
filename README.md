@@ -9,6 +9,24 @@ Mock SAML is a free SAML 2.0 Identity Provider for testing SAML SSO integrations
 
 Try [Mock SAML](https://mocksaml.com/), our free hosted service. Whilst we use the root domain for our own testing you can create your own unique namespace by navigating to [https://mocksaml.com/namespace/any_name_of_your_choice](https://mocksaml.com/namespace/any_name_of_your_choice).
 
+## Custom Attributes
+
+The login page has a **Custom attributes** section. **Add attribute** appends a row with a Name, a NameFormat and a Value; **Remove** deletes that row. Custom attributes are added to the `AttributeStatement` after the default ones (`id`, `email`, `firstName`, `lastName`) and are covered by the Assertion and Response signatures.
+
+- NameFormat: `unspecified` (default), `uri`, `basic`, or **Custom** (any absolute URI).
+- Rows sharing the same Name and NameFormat are merged into one attribute with several values.
+- Limits: at most 100 rows, Name up to 256 characters (required), Value up to 4096 characters, NameFormat must be an absolute URI. The default names (`id`, `email`, `firstName`, `lastName`) are reserved with the `unspecified` NameFormat. Invalid input is rejected with HTTP 400.
+
+Rows can be prefilled with the `customAttributes` query parameter, a JSON array of `{ name, nameFormat, value }` objects (more than 100 entries are truncated, invalid JSON is ignored with a warning):
+
+```
+/saml/login?customAttributes=%5B%7B%22name%22%3A%22department%22%2C%22value%22%3A%22engineering%22%7D%5D
+```
+
+To start from a real response, open **Import from a SAML response**, paste the XML (or the base64 `SAMLResponse`) and click **Import attributes**: every `saml:Attribute` (one row per `AttributeValue`, with its NameFormat) replaces the current rows. Parsing is tolerant of malformed XML, and reserved default attributes are skipped.
+
+The auth endpoint accepts the same JSON in a `customAttributes` form field.
+
 ## Install
 
 ### With Docker

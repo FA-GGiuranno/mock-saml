@@ -5,6 +5,8 @@ import { useEffect, useRef } from 'react';
 import { hasWildcard } from 'lib/allowed-domains';
 import config from 'lib/env';
 import { parseNamespace } from 'lib/namespace';
+import { parsePrefillCustomAttributes } from 'lib/custom-attributes';
+import CustomAttributesFields from 'components/CustomAttributesFields';
 
 const inputClass =
   'w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:ring-2 focus:ring-primary/30';
@@ -36,6 +38,8 @@ export default function Login({
     prefillDomain && (freeTextDomain || allowedDomains.includes(prefillDomain))
       ? prefillDomain
       : (allowedDomains.find((d) => !d.startsWith('*')) ?? '');
+
+  const prefill = parsePrefillCustomAttributes(first(router.query.customAttributes));
 
   const authUrl = namespace ? `/api/namespace/${namespace}/saml/auth` : '/api/saml/auth';
   const hidden = Object.entries({
@@ -172,6 +176,8 @@ export default function Login({
                   <p className='mt-1 text-xs text-gray-500'>Any password works</p>
                 </div>
 
+                <CustomAttributesFields initialRows={prefill.rows} />
+
                 <button
                   type='submit'
                   className='col-span-2 mt-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover focus:outline-none focus:ring-2 focus:ring-primary/40'>
@@ -182,6 +188,7 @@ export default function Login({
           </div>
 
           <div className='rounded-md border border-blue-200 bg-blue-50 p-4'>
+            {prefill.warning && <p className='mb-2 text-sm font-medium text-blue-900'>{prefill.warning}</p>}
             <p className='text-sm text-blue-900'>
               This is a simulated login screen. You may choose any username, but only the domains{' '}
               <code className='font-mono'>{allowedDomains.join(', ')}</code> are allowed.

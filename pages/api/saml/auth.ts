@@ -3,6 +3,8 @@ import config from 'lib/env';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import saml from '@boxyhq/saml20';
 import { isAllowedEmail } from 'lib/allowed-domains';
+import { parseCustomAttributesPayload } from 'lib/custom-attributes';
+import { createSignedSamlResponse } from 'lib/saml-response';
 import { getEntityId, parseNamespace } from 'lib/namespace';
 
 type User = {
@@ -35,6 +37,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(403).send(`Only ${config.allowedEmailDomains.join(', ')} emails are allowed`);
     }
 
+    const custom = parseCustomAttributesPayload(req.body.customAttributes);
+    if (!custom.ok) {
+      return res.status(400).send(custom.error.message);
+    }
+
     const userId = createHash('sha256').update(email).digest('hex');
     const userName = email.split('@')[0];
 
@@ -45,7 +52,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       lastName: userName,
     };
 
-    const xmlSigned = await saml.createSAMLResponse({
+    const xmlSigned = await createSignedSamlResponse({
       issuer: getEntityId(config.entityId, parsed.namespace),
       audience,
       acsUrl,
@@ -54,6 +61,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         email: user.email,
         raw: user,
       },
+      customAttributes: custom.attributes,
       privateKey: config.privateKey,
       publicKey: config.publicKey,
     });
