@@ -5,6 +5,7 @@ import {
   STANDARD_NAME_FORMATS,
   rowsReducer,
   importSamlResponseAttributes,
+  type NameIdSubject,
   rowsToInputs,
   validateAttributes,
   type AttributeRow,
@@ -19,6 +20,7 @@ const formatLabel = (format: string) => format.split(':').pop() ?? format;
 export default function CustomAttributesFields({ initialRows = [] }: { initialRows?: AttributeRow[] }) {
   const [rows, dispatch] = useReducer(rowsReducer, initialRows);
   const [error, setError] = useState<string | undefined>();
+  const [nameId, setNameId] = useState<NameIdSubject | undefined>();
   const [pasted, setPasted] = useState('');
   const [importMessage, setImportMessage] = useState<string | undefined>();
 
@@ -29,9 +31,10 @@ export default function CustomAttributesFields({ initialRows = [] }: { initialRo
       return;
     }
     dispatch({ type: 'set', rows: result.rows });
+    setNameId(result.nameId);
     setError(undefined);
     setImportMessage(
-      `Imported ${result.rows.length} attribute(s)${result.warning ? `. ${result.warning}` : ''}`
+      `Imported ${result.rows.length} attribute(s)${result.nameId ? `. NameID: ${result.nameId.value}` : ''}${result.warning ? `. ${result.warning}` : ''}`
     );
   };
 
@@ -54,6 +57,12 @@ export default function CustomAttributesFields({ initialRows = [] }: { initialRo
       // `submit` bubbles in React, so this runs for the enclosing form's submission.
       onSubmit={onFormSubmit}>
       <input type='hidden' name='customAttributes' value={serialized} />
+      {nameId && (
+        <>
+          <input type='hidden' name='nameId' value={nameId.value} />
+          <input type='hidden' name='nameIdFormat' value={nameId.format} />
+        </>
+      )}
       <div className='flex items-center justify-between'>
         <span className='text-sm font-medium text-gray-700'>Custom attributes</span>
         <input

@@ -23,7 +23,7 @@ Rows can be prefilled with the `customAttributes` query parameter, a JSON array 
 /saml/login?customAttributes=%5B%7B%22name%22%3A%22department%22%2C%22value%22%3A%22engineering%22%7D%5D
 ```
 
-To start from a real response, open **Import from a SAML response**, paste the XML (or the base64 `SAMLResponse`) and click **Import attributes**: every `saml:Attribute` (one row per `AttributeValue`, with its NameFormat) replaces the current rows. Parsing is tolerant of malformed XML, and reserved default attributes are skipped.
+To start from a real response, open **Import from a SAML response**, paste the XML (or the base64 `SAMLResponse`) and click **Import attributes**: every `saml:Attribute` (one row per `AttributeValue`, with its NameFormat) replaces the current rows. The `saml:Subject` `NameID` (value and Format) of the pasted response is reused in the generated response (posted as `nameId` / `nameIdFormat`); without an import the NameID is the email address. Parsing is tolerant of malformed XML, and reserved default attributes are skipped.
 
 The auth endpoint accepts the same JSON in a `customAttributes` form field.
 

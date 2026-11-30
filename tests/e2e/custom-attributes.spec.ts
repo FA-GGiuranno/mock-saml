@@ -45,6 +45,7 @@ test('importing a pasted SAML response prefills the custom attributes', async ({
   const acsPost = captureAcsPost(page);
   const basic = 'urn:oasis:names:tc:SAML:2.0:attrname-format:basic';
   const pasted = `<saml:Audience>https://sp.test
+<saml:NameID Format="urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified">GE_93887</saml:NameID>
 <saml:Attribute Name="CSESrAbi" NameFormat="${basic}"><saml:AttributeValue>03075</saml:AttributeValue></saml:Attribute>
 <saml:Attribute Name="CSESrcoduff" NameFormat="${basic}"><saml:AttributeValue/></saml:Attribute>`;
 
@@ -55,11 +56,13 @@ test('importing a pasted SAML response prefills the custom attributes', async ({
   await page.getByText('Import from a SAML response').click();
   await page.getByLabel('SAML response to import').fill(pasted);
   await page.getByRole('button', { name: 'Import attributes' }).click();
-  await expect(page.getByRole('status')).toHaveText('Imported 2 attribute(s)');
+  await expect(page.getByRole('status')).toHaveText('Imported 2 attribute(s). NameID: GE_93887');
   await expect(page.getByLabel('Attribute 1 name', { exact: true })).toHaveValue('CSESrAbi');
 
   await page.getByRole('button', { name: 'Sign In' }).click();
-  const attributes = readAttributes((await acsPost).samlResponse);
+  const { samlResponse } = await acsPost;
+  expect(samlResponse).toMatch(/<saml:NameID[^>]*nameid-format:unspecified[^>]*>GE_93887<\/saml:NameID>/);
+  const attributes = readAttributes(samlResponse);
   expect(attributes.find((a) => a.name === 'CSESrAbi')).toEqual({
     name: 'CSESrAbi',
     nameFormat: basic,

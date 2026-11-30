@@ -243,7 +243,35 @@ function toXml(input: string): string {
   }
 }
 
-export type ImportResult = { rows: AttributeRow[]; warning: string | undefined; error: string | undefined };
+export type NameIdSubject = { value: string; format: string };
+
+export type ImportResult = {
+  rows: AttributeRow[];
+  warning: string | undefined;
+  error: string | undefined;
+  nameId?: NameIdSubject;
+};
+
+export const MAX_NAME_ID_LENGTH = 256;
+
+// Validates the optional NameID overrides posted by the login form.
+export function parseNameIdSubject(
+  value: unknown,
+  format: unknown
+): { ok: true; nameId?: NameIdSubject } | { ok: false; message: string } {
+  if (value === undefined || value === null || value === '') return { ok: true };
+  if (typeof value !== 'string' || value.trim() === '' || value.length > MAX_NAME_ID_LENGTH) {
+    return { ok: false, message: 'Invalid nameId' };
+  }
+  const resolved = format === undefined || format === null || format === '' ? NAME_ID_FORMAT_EMAIL : format;
+  if (typeof resolved !== 'string' || !isAbsoluteUri(resolved)) {
+    return { ok: false, message: 'Invalid nameIdFormat' };
+  }
+  return { ok: true, nameId: { value, format: resolved } };
+}
+
+export const NAME_ID_FORMAT_UNSPECIFIED = 'urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified';
+export const NAME_ID_FORMAT_EMAIL = 'urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress';
 
 // Extracts every saml:Attribute from a (possibly malformed or pretty-printed) SAML response.
 // Regex-based on purpose: real-world samples are often truncated or not well-formed XML.
@@ -275,6 +303,15 @@ export function importSamlResponseAttributes(input: string): ImportResult {
     }
   }
 
+  const nameIdMatch = /<(?:[\w.-]+:)?NameID\b([^>]*)>([\s\S]*?)<\/(?:[\w.-]+:)?NameID\s*>/.exec(xml);
+  const nameIdValue = nameIdMatch ? decodeXmlText(nameIdMatch[2]).trim() : '';
+  const nameId: NameIdSubject | undefined = nameIdValue
+    ? {
+        value: nameIdValue,
+        format: (nameIdMatch && readXmlAttribute(nameIdMatch[1], 'Format')) || NAME_ID_FORMAT_UNSPECIFIED,
+      }
+    : undefined;
+
   if (found === 0) {
     return { rows: [], warning: undefined, error: 'No SAML attributes found' };
   }
@@ -285,5 +322,5 @@ export function importSamlResponseAttributes(input: string): ImportResult {
     warnings.push(`Only the first ${MAX_CUSTOM_ATTRIBUTES} values were imported`);
   }
   const rows = inputs.slice(0, MAX_CUSTOM_ATTRIBUTES).map((i) => inputToRow(i as Record<string, unknown>));
-  return { rows, warning: warnings.join('. ') || undefined, error: undefined };
+  return { rows, warning: warnings.join('. ') || undefined, error: undefined, nameId };
 }

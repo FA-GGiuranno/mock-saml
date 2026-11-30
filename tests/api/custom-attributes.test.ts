@@ -283,4 +283,49 @@ describe('POST /api/saml/auth with customAttributes', () => {
     const res = await post(JSON.stringify([{ name: 'email', nameFormat: 'urn:custom:fmt', value: 'x' }]));
     assert.equal(res._getStatusCode(), 200);
   });
+
+  it('uses the imported NameID and format as the Subject', async () => {
+    const { req, res } = mockApi({
+      method: 'POST',
+      body: {
+        audience: sp.entityId,
+        acsUrl: sp.acsUrl,
+        id: 'req-1',
+        email: 'jackson@example.com',
+        nameId: 'GE_93887',
+        nameIdFormat: 'urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified',
+      },
+    });
+    await handler(req, res);
+    assert.equal(res._getStatusCode(), 200);
+    const doc = new DOMParser().parseFromString(extractSamlResponse(res._getData()), 'text/xml');
+    const [nameId] = select('//saml:Subject/saml:NameID', doc);
+    assert.equal(nameId.textContent, 'GE_93887');
+    assert.equal(nameId.getAttribute('Format'), 'urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified');
+  });
+
+  it('keeps the email NameID when no override is posted', async () => {
+    const res = await post();
+    const doc = new DOMParser().parseFromString(extractSamlResponse(res._getData()), 'text/xml');
+    const [nameId] = select('//saml:Subject/saml:NameID', doc);
+    assert.equal(nameId.textContent, 'jackson@example.com');
+    assert.match(nameId.getAttribute('Format') ?? '', /emailAddress$/);
+  });
+
+  it('rejects an invalid nameIdFormat', async () => {
+    const { req, res } = mockApi({
+      method: 'POST',
+      body: {
+        audience: sp.entityId,
+        acsUrl: sp.acsUrl,
+        id: 'r',
+        email: 'a@example.com',
+        nameId: 'x',
+        nameIdFormat: 'bad',
+      },
+    });
+    await handler(req, res);
+    assert.equal(res._getStatusCode(), 400);
+    assert.equal(res._getData(), 'Invalid nameIdFormat');
+  });
 });

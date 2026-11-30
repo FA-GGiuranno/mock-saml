@@ -1,10 +1,16 @@
-const defaultDomains = ['example.com', 'example.org'];
-
-export function parseAllowedDomains(value: string | undefined): string[] {
-  const domains = (value || '')
+const splitDomains = (value: string | undefined): string[] =>
+  (value || '')
     .split(',')
     .map((d) => d.trim().toLowerCase())
     .filter(Boolean);
+
+const fallbackDomains = ['example.com', 'example.org'];
+
+const envDomains = splitDomains(process.env.ALLOWED_EMAIL_DOMAINS);
+const defaultDomains = envDomains.length > 0 ? envDomains : fallbackDomains;
+
+export function parseAllowedDomains(value: string | undefined): string[] {
+  const domains = splitDomains(value);
 
   return domains.length > 0 ? domains : defaultDomains;
 }

@@ -3,7 +3,7 @@ import config from 'lib/env';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import saml from '@boxyhq/saml20';
 import { isAllowedEmail } from 'lib/allowed-domains';
-import { parseCustomAttributesPayload } from 'lib/custom-attributes';
+import { parseCustomAttributesPayload, parseNameIdSubject } from 'lib/custom-attributes';
 import { createSignedSamlResponse } from 'lib/saml-response';
 import { getEntityId, parseNamespace } from 'lib/namespace';
 
@@ -42,6 +42,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(400).send(custom.error.message);
     }
 
+    const subject = parseNameIdSubject(req.body.nameId, req.body.nameIdFormat);
+    if (!subject.ok) {
+      return res.status(400).send(subject.message);
+    }
+
     const userId = createHash('sha256').update(email).digest('hex');
     const userName = email.split('@')[0];
 
@@ -62,6 +67,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         raw: user,
       },
       customAttributes: custom.attributes,
+      nameId: subject.nameId,
       privateKey: config.privateKey,
       publicKey: config.publicKey,
     });

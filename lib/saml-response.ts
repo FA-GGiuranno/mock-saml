@@ -1,7 +1,13 @@
 import crypto from 'crypto';
 import saml from '@boxyhq/saml20';
 import { create } from 'xmlbuilder2';
-import { DEFAULT_NAME_FORMAT, groupAttributes, type CustomAttribute } from './custom-attributes';
+import {
+  DEFAULT_NAME_FORMAT,
+  NAME_ID_FORMAT_EMAIL,
+  groupAttributes,
+  type CustomAttribute,
+  type NameIdSubject,
+} from './custom-attributes';
 
 const PROTOCOL_NS = 'urn:oasis:names:tc:SAML:2.0:protocol';
 const ASSERTION_NS = 'urn:oasis:names:tc:SAML:2.0:assertion';
@@ -54,10 +60,13 @@ export async function createSignedSamlResponse(opts: {
   requestId: string;
   claims: Claims;
   customAttributes: CustomAttribute[];
+  // Overrides the Subject NameID (value and Format); defaults to the email address.
+  nameId?: NameIdSubject;
   privateKey: string;
   publicKey: string;
 }): Promise<string> {
   const { issuer, audience, acsUrl, requestId, claims, customAttributes, privateKey, publicKey } = opts;
+  const nameId = opts.nameId ?? { value: claims.email, format: NAME_ID_FORMAT_EMAIL };
 
   const authDate = new Date();
   const authTimestamp = authDate.toISOString();
@@ -106,8 +115,8 @@ export async function createSignedSamlResponse(opts: {
         'saml:Subject': {
           '@xmlns:saml': ASSERTION_NS,
           'saml:NameID': {
-            '@Format': 'urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress',
-            '#text': claims.email,
+            '@Format': nameId.format,
+            '#text': nameId.value,
           },
           'saml:SubjectConfirmation': {
             '@Method': 'urn:oasis:names:tc:SAML:2.0:cm:bearer',

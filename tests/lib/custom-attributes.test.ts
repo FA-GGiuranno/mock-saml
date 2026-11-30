@@ -9,6 +9,7 @@ import {
   MAX_VALUE_LENGTH,
   parseCustomAttributesPayload,
   importSamlResponseAttributes,
+  parseNameIdSubject,
   parsePrefillCustomAttributes,
   rowsReducer,
   rowsToInputs,
@@ -379,5 +380,26 @@ describe('importSamlResponseAttributes', () => {
   it('reports an error when no attribute is found', () => {
     assert.ok(importSamlResponseAttributes('<a>nothing</a>').error);
     assert.ok(importSamlResponseAttributes('').error);
+  });
+
+  it('extracts the NameID value and format', () => {
+    const xml = `<saml:Subject><saml:NameID Format="urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified">GE_93887</saml:NameID></saml:Subject>
+      <saml:Attribute Name="a"><saml:AttributeValue>1</saml:AttributeValue></saml:Attribute>`;
+    assert.deepEqual(importSamlResponseAttributes(xml).nameId, {
+      value: 'GE_93887',
+      format: 'urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified',
+    });
+    assert.equal(importSamlResponseAttributes(sample).nameId, undefined);
+  });
+
+  it('validates the NameID overrides', () => {
+    assert.deepEqual(parseNameIdSubject(undefined, undefined), { ok: true });
+    assert.deepEqual(parseNameIdSubject('x', ''), {
+      ok: true,
+      nameId: { value: 'x', format: 'urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress' },
+    });
+    assert.equal(parseNameIdSubject('x'.repeat(257), '').ok, false);
+    assert.equal(parseNameIdSubject('x', 'not a uri').ok, false);
+    assert.equal(parseNameIdSubject(['x'], '').ok, false);
   });
 });
